@@ -4,6 +4,7 @@
   const MAX_SCORE = 50;
   const STORAGE_KEY = 'boti-mat-data-v1';
   const DIRTY_KEY = 'boti-mat-dirty-v1';
+  const EXPORTED_AT_KEY = 'boti-mat-exported-at-v1';
   const DEFAULT_FILENAME = 'boti-mat-adatok.json';
 
   const DEFAULT_SETTINGS = {
@@ -124,6 +125,23 @@
     renderSaveStatus();
   }
 
+  function getLocalExportedAt() {
+    try {
+      return localStorage.getItem(EXPORTED_AT_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setLocalExportedAt(iso) {
+    try {
+      if (iso) localStorage.setItem(EXPORTED_AT_KEY, iso);
+      else localStorage.removeItem(EXPORTED_AT_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function persistLocal({ markDirty = true } = {}) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -167,7 +185,7 @@
     if (!Number.isFinite(ev) || ev < 2000 || ev > 2040) return null;
     if (!Number.isFinite(feladatsor) || feladatsor < 1 || feladatsor > 5) return null;
     if (!Number.isFinite(pont) || pont < 0 || pont > MAX_SCORE) return null;
-    const datum = isValidDateStr(item.datum) ? item.datum : todayIso();
+    const datum = isValidDateStr(item.datum) ? item.datum : '';
     const megjegyzes = typeof item.megjegyzes === 'string' ? item.megjegyzes.trim().slice(0, 120) : '';
     return {
       id: typeof item.id === 'string' && item.id ? item.id : makeId(),
@@ -202,9 +220,11 @@
 
   async function writeToLinkedFile() {
     if (!linkedFileHandle) return;
+    const payload = buildExportPayload();
     const writable = await linkedFileHandle.createWritable();
-    await writable.write(JSON.stringify(buildExportPayload(), null, 2));
+    await writable.write(JSON.stringify(payload, null, 2));
     await writable.close();
+    setLocalExportedAt(payload.exportedAt);
     setDirty(false);
   }
 
@@ -229,7 +249,8 @@
       }
     }
 
-    const json = JSON.stringify(buildExportPayload(), null, 2);
+    const payload = buildExportPayload();
+    const json = JSON.stringify(payload, null, 2);
     if (canUseFilePicker) {
       try {
         const handle = await window.showSaveFilePicker({
@@ -240,6 +261,7 @@
         const writable = await handle.createWritable();
         await writable.write(json);
         await writable.close();
+        setLocalExportedAt(payload.exportedAt);
         setDirty(false);
         el.btnLinkFile.textContent = 'Fájl cseréje';
         showToast(`Mentve és összekötve: ${handle.name}`);
@@ -251,6 +273,7 @@
     }
 
     downloadBlob(json, DEFAULT_FILENAME, 'application/json;charset=utf-8');
+    setLocalExportedAt(payload.exportedAt);
     setDirty(false);
     showToast(`Letöltve: ${DEFAULT_FILENAME}`);
   }
@@ -275,6 +298,7 @@
           return;
         }
         state = loaded;
+        setLocalExportedAt(typeof parsed?.exportedAt === 'string' ? parsed.exportedAt : '');
         syncControlsFromState();
       }
       linkedFileHandle = handle;
@@ -316,6 +340,7 @@
         if (!replace) return;
       }
       state = loaded;
+      setLocalExportedAt(typeof parsed?.exportedAt === 'string' ? parsed.exportedAt : '');
       syncControlsFromState();
       persistLocal({ markDirty: false });
       setDirty(false);
@@ -349,6 +374,77 @@
     showToast('CSV exportálva (Excelben megnyitható).');
   }
 
+  async function tryAutoLoadFromRepo() {
+    // Only works over http:// or https:// (e.g. GitHub Pages or localhost), not file://
+    if (window.location.protocol === 'file:' || typeof fetch !== 'function') return;
+    try {
+      const resp = await fetch(`./${DEFAULT_FILENAME}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const parsed = await resp.json();
+      const loaded = normalizePayload(parsed);
+      if (loaded.entries.length === 0) return;
+
+      const remoteExportedAt = typeof parsed?.exportedAt === 'string' ? parsed.exportedAt : '';
+      const localExportedAt = getLocalExportedAt();
+      const remoteJson = JSON.stringify(loaded.entries);
+      const localJson = JSON.stringify(state.entries);
+      const isDifferent = remoteJson !== localJson;
+
+      if (state.entries.length === 0) {
+        state = loaded;
+        setLocalExportedAt(remoteExportedAt);
+        syncControlsFromState();
+        persistLocal({ markDirty: false });
+        setDirty(false);
+        suggestNextFormValues();
+        renderAll();
+        showToast(`Betöltve (${DEFAULT_FILENAME}): ${loaded.entries.length} eredmény.`);
+        return;
+      }
+
+      if (!isDifferent) return;
+
+      // Determine whether the remote file is strictly newer than what this browser last saved/loaded
+      const remoteIsNewer =
+        remoteExportedAt && (!localExportedAt || remoteExportedAt > localExportedAt);
+      const localIsOlderOrUnknown = !remoteExportedAt && !localExportedAt;
+
+      if (!isDirty && (remoteIsNewer || localIsOlderOrUnknown)) {
+        state = loaded;
+        setLocalExportedAt(remoteExportedAt);
+        syncControlsFromState();
+        persistLocal({ markDirty: false });
+        setDirty(false);
+        suggestNextFormValues();
+        renderAll();
+        showToast(`Frissítve a(z) ${DEFAULT_FILENAME} fájlból (${loaded.entries.length} eredmény).`);
+      } else if (isDirty && remoteIsNewer) {
+        el.syncBannerText.innerHTML =
+          `Újabb <strong>${DEFAULT_FILENAME}</strong> fájl érhető el (${loaded.entries.length} eredmény). ` +
+          `A helyi módosításaid megmaradtak – ` +
+          `<button id="btnApplyRemote" class="link-btn" type="button">betöltés a szerverről</button>`;
+        el.syncBanner.hidden = false;
+        const applyBtn = document.getElementById('btnApplyRemote');
+        if (applyBtn) {
+          applyBtn.addEventListener('click', () => {
+            if (!confirm('Lecseréled a nem mentett helyi adatokat a szerveren lévő fájlra?')) return;
+            state = loaded;
+            setLocalExportedAt(remoteExportedAt);
+            syncControlsFromState();
+            persistLocal({ markDirty: false });
+            setDirty(false);
+            suggestNextFormValues();
+            el.syncBanner.hidden = true;
+            renderAll();
+            showToast(`Frissítve: ${loaded.entries.length} eredmény.`);
+          });
+        }
+      }
+    } catch {
+      // Missing or unreadable remote JSON file is silently ignored
+    }
+  }
+
   function downloadBlob(content, filename, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -362,11 +458,12 @@
   }
 
   // --- Data Ordering & Math ---
+  // Ordered strictly by exam year and set number (2004/1, 2004/2, 2005/1, ...)
   function getOrderedEntries() {
     return [...state.entries].sort((a, b) => {
-      if (a.datum !== b.datum) return a.datum.localeCompare(b.datum);
       if (a.ev !== b.ev) return a.ev - b.ev;
       if (a.feladatsor !== b.feladatsor) return a.feladatsor - b.feladatsor;
+      if (a.datum && b.datum && a.datum !== b.datum) return a.datum.localeCompare(b.datum);
       return a.id.localeCompare(b.id);
     });
   }
@@ -408,7 +505,6 @@
     if (state.entries.length === 0) {
       el.inputYear.value = '2004';
       el.inputSet.value = '1';
-      el.inputDate.value = todayIso();
       return;
     }
     const byExam = [...state.entries].sort((a, b) => a.ev - b.ev || a.feladatsor - b.feladatsor);
@@ -420,9 +516,6 @@
       el.inputYear.value = String(latest.ev + 1);
       el.inputSet.value = '1';
     }
-    if (!el.inputDate.value) {
-      el.inputDate.value = todayIso();
-    }
   }
 
   function enterEditMode(entry) {
@@ -430,7 +523,7 @@
     el.inputYear.value = String(entry.ev);
     el.inputSet.value = String(entry.feladatsor);
     el.inputScore.value = String(entry.pont);
-    el.inputDate.value = entry.datum;
+    el.inputDate.value = entry.datum || '';
     el.inputNote.value = entry.megjegyzes || '';
     el.formHeading.textContent = `Szerkesztés: ${entry.ev} / ${entry.feladatsor}. feladatsor`;
     el.editNotice.hidden = false;
@@ -454,7 +547,7 @@
     const year = parseInt(el.inputYear.value, 10);
     const setNum = parseInt(el.inputSet.value, 10);
     const scoreRaw = Number(String(el.inputScore.value).replace(',', '.'));
-    const datum = el.inputDate.value;
+    const datum = el.inputDate.value.trim();
     const note = el.inputNote.value.trim();
 
     if (!Number.isFinite(year) || year < 2000 || year > 2040) {
@@ -467,8 +560,8 @@
       el.inputScore.focus();
       return;
     }
-    if (!isValidDateStr(datum)) {
-      showToast('Adj meg egy érvényes dátumot.');
+    if (datum && !isValidDateStr(datum)) {
+      showToast('Adj meg egy érvényes dátumot, vagy hagyd üresen.');
       el.inputDate.focus();
       return;
     }
@@ -508,8 +601,9 @@
     // Check duplicate on new entry
     const existing = state.entries.find((x) => x.ev === year && x.feladatsor === setNum);
     if (existing) {
+      const existingDateText = existing.datum ? `, ${existing.datum}` : '';
       const overwrite = confirm(
-        `A(z) ${year} / ${setNum}. feladatsor már rögzítve van (${formatNum(existing.pont)} pont, ${existing.datum}).\n\nOK = felülírás az új adattal\nMégse = nem mentjük (marad a régi)`
+        `A(z) ${year} / ${setNum}. feladatsor már rögzítve van (${formatNum(existing.pont)} pont${existingDateText}).\n\nOK = felülírás az új adattal\nMégse = nem mentjük (marad a régi)`
       );
       if (overwrite) {
         existing.datum = datum;
@@ -557,20 +651,20 @@
       return;
     }
     const sampleScores = [
-      [2004, 1, '2026-09-02', 26, 'első próbálkozás'],
-      [2004, 2, '2026-09-06', 29, ''],
-      [2005, 1, '2026-09-10', 25, 'számolási hibák'],
-      [2005, 2, '2026-09-14', 32, ''],
-      [2006, 1, '2026-09-19', 30, ''],
-      [2006, 2, '2026-09-23', 35, 'geometria jól ment'],
-      [2006, 3, '2026-09-27', 33, 'pótpótfelvételi'],
-      [2007, 1, '2026-10-03', 31, 'fáradt volt'],
-      [2007, 2, '2026-10-08', 37, ''],
-      [2008, 1, '2026-10-14', 36, ''],
-      [2008, 2, '2026-10-20', 40, 'eddigi legjobb!'],
-      [2009, 1, '2026-10-27', 38, ''],
-      [2009, 2, '2026-11-04', 42, 'nagyon sima'],
-      [2010, 1, '2026-11-12', 39, ''],
+      [2004, 1, '', 26, 'első próbálkozás'],
+      [2004, 2, '', 29, ''],
+      [2005, 1, '', 25, 'számolási hibák'],
+      [2005, 2, '', 32, ''],
+      [2006, 1, '', 30, ''],
+      [2006, 2, '', 35, 'geometria jól ment'],
+      [2006, 3, '', 33, 'pótpótfelvételi'],
+      [2007, 1, '', 31, 'fáradt volt'],
+      [2007, 2, '', 37, ''],
+      [2008, 1, '', 36, ''],
+      [2008, 2, '', 40, 'eddigi legjobb!'],
+      [2009, 1, '', 38, ''],
+      [2009, 2, '', 42, 'nagyon sima'],
+      [2010, 1, '', 39, ''],
     ];
     state.entries = sampleScores.map(([ev, feladatsor, datum, pont, megjegyzes]) => ({
       id: makeId(),
@@ -668,13 +762,15 @@
 
     if (ordered.length === 0) {
       el.chartEmpty.hidden = false;
-      el.chartSvg.hidden = true;
+      el.chartSvg.setAttribute('hidden', '');
+      el.chartSvg.style.display = 'none';
       el.chartInfo.innerHTML = '';
       return;
     }
 
     el.chartEmpty.hidden = true;
-    el.chartSvg.hidden = false;
+    el.chartSvg.removeAttribute('hidden');
+    el.chartSvg.style.display = 'block';
 
     if (view === 'progress') {
       renderProgressChart(ordered);
@@ -710,7 +806,8 @@
     const containerW = Math.max(el.chartWrap.clientWidth || 900, 320);
     const width = Math.max(containerW, n * 34 + 90);
     const height = 340;
-    const pad = { top: 22, right: 26, bottom: 54, left: 46 };
+    const hasAnyDate = ordered.some((e) => Boolean(e.datum));
+    const pad = { top: 22, right: 26, bottom: hasAnyDate ? 54 : 38, left: 46 };
     const plotW = width - pad.left - pad.right;
     const plotH = height - pad.top - pad.bottom;
 
@@ -719,6 +816,7 @@
 
     let svg = '';
     el.chartSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    el.chartSvg.setAttribute('height', String(height));
     el.chartSvg.style.minWidth = n > 24 ? `${width}px` : '100%';
     el.chartSvg.style.width = n > 24 ? `${width}px` : '100%';
 
@@ -763,8 +861,11 @@
       const e = ordered[i];
       const x = xAt(i);
       if (i % labelStep === 0 || i === n - 1) {
-        svg += `<text x="${x}" y="${height - 26}" text-anchor="middle" fill="#475569" font-size="11">${e.ev}/${e.feladatsor}</text>`;
-        svg += `<text x="${x}" y="${height - 11}" text-anchor="middle" fill="#94a3b8" font-size="10">${shortDate(e.datum)}</text>`;
+        const yLabel = hasAnyDate ? height - 26 : height - 16;
+        svg += `<text x="${x}" y="${yLabel}" text-anchor="middle" fill="#475569" font-size="11">${e.ev}/${e.feladatsor}</text>`;
+        if (hasAnyDate && e.datum) {
+          svg += `<text x="${x}" y="${height - 11}" text-anchor="middle" fill="#94a3b8" font-size="10">${shortDate(e.datum)}</text>`;
+        }
       }
     }
 
@@ -785,13 +886,13 @@
       node.addEventListener('mouseenter', (ev) => {
         const idx = Number(node.getAttribute('data-idx'));
         const e = ordered[idx];
+        const dateHtml = e.datum ? `<br>Dátum: ${e.datum}` : '';
         const maVal = ma ? `<br>Mozgóátlag (${movingWindow}): ${formatNum(ma[idx])} pont` : '';
         const noteHtml = e.megjegyzes ? `<div class="tt-note">„${escapeHtml(e.megjegyzes)}”</div>` : '';
         showTooltip(
           ev,
           `<strong>#${idx + 1} · ${e.ev} / ${e.feladatsor}. feladatsor</strong>` +
-            `${formatNum(e.pont)} / ${MAX_SCORE} pont (${Math.round((e.pont / MAX_SCORE) * 100)}%)<br>` +
-            `Dátum: ${e.datum}${maVal}${noteHtml}`
+            `${formatNum(e.pont)} / ${MAX_SCORE} pont (${Math.round((e.pont / MAX_SCORE) * 100)}%)${dateHtml}${maVal}${noteHtml}`
         );
       });
       node.addEventListener('mousemove', moveTooltip);
@@ -824,6 +925,7 @@
 
     let svg = '';
     el.chartSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    el.chartSvg.setAttribute('height', String(height));
     el.chartSvg.style.minWidth = width > containerW ? `${width}px` : '100%';
     el.chartSvg.style.width = width > containerW ? `${width}px` : '100%';
 
@@ -871,12 +973,12 @@
     el.chartSvg.querySelectorAll('.hit-bar').forEach((node) => {
       node.addEventListener('mouseenter', (ev) => {
         const e = barItems[Number(node.getAttribute('data-idx'))];
+        const dateHtml = e.datum ? `<br>Dátum: ${e.datum}` : '';
         const noteHtml = e.megjegyzes ? `<div class="tt-note">„${escapeHtml(e.megjegyzes)}”</div>` : '';
         showTooltip(
           ev,
           `<strong>${e.ev} / ${e.feladatsor}. feladatsor</strong>` +
-            `${formatNum(e.pont)} / ${MAX_SCORE} pont (${Math.round((e.pont / MAX_SCORE) * 100)}%)<br>` +
-            `Dátum: ${e.datum}${noteHtml}`
+            `${formatNum(e.pont)} / ${MAX_SCORE} pont (${Math.round((e.pont / MAX_SCORE) * 100)}%)${dateHtml}${noteHtml}`
         );
       });
       node.addEventListener('mousemove', moveTooltip);
@@ -958,7 +1060,7 @@
           <tr>
             <td>${indexMap.get(e.id)}</td>
             <td><strong>${e.ev}</strong><span class="set-badge ${setClass}">${e.feladatsor}. feladatsor</span></td>
-            <td>${e.datum}</td>
+            <td>${e.datum || '–'}</td>
             <td><span class="score-pill ${pillClass}">${formatNum(e.pont)} / ${MAX_SCORE}</span></td>
             <td>${pct}%</td>
             <td class="note-cell">${escapeHtml(e.megjegyzes || '–')}</td>
@@ -1031,7 +1133,7 @@
 
   // --- Event wiring ---
   function init() {
-    el.inputDate.value = todayIso();
+    el.inputDate.value = '';
     syncControlsFromState();
     suggestNextFormValues();
 
@@ -1140,6 +1242,7 @@
     });
 
     renderAll();
+    tryAutoLoadFromRepo();
   }
 
   init();

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "exportedAt": "2026-12-28T17:10:43.409Z",
+  "maxScore": 50,
+  "settings": {
+    "targetScore": 35,
+    "movingWindow": 5,
+    "showMA": true,
+    "showTrend": true,
+    "showTarget": true,
+    "activeView": "progress"
+  },
+  "entries": []
+}

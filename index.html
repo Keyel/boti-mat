@@ -95,8 +95,8 @@
           </div>
 
           <div class="field">
-            <label for="inputDate">Megoldás dátuma</label>
-            <input id="inputDate" name="datum" type="date" required>
+            <label for="inputDate">Dátum (opcionális)</label>
+            <input id="inputDate" name="datum" type="date">
           </div>
 
           <div class="field field-note">
@@ -160,7 +160,7 @@
             <p class="empty-desc">Vidd fel az első eredményeket a fenti űrlapon, vagy tölts be mintaadatokat kipróbáláshoz.</p>
             <button id="btnLoadSample" class="btn btn-secondary" type="button">Mintaadatok betöltése</button>
           </div>
-          <svg id="chartSvg" class="chart-svg" role="img" aria-label="Eredmények grafikonja" hidden></svg>
+          <svg id="chartSvg" class="chart-svg" role="img" aria-label="Eredmények grafikonja" style="display:none"></svg>
           <div id="chartTooltip" class="tooltip" hidden></div>
         </div>
       </section>
@@ -173,10 +173,8 @@
           <div class="table-controls">
             <input id="searchInput" class="search-input" type="search" placeholder="Keresés (év vagy megjegyzés)...">
             <select id="sortSelect" class="mini-select" aria-label="Rendezés">
-              <option value="order-desc">Legújabb elöl (sorrend)</option>
-              <option value="order-asc">Legrégebbi elöl (sorrend)</option>
-              <option value="year-asc">Feladatsor éve (2004→)</option>
-              <option value="year-desc">Feladatsor éve (→2004)</option>
+              <option value="order-desc">Legújabb elöl (→2004)</option>
+              <option value="order-asc">Megoldási sorrend (2004→)</option>
               <option value="score-desc">Legmagasabb pont elöl</option>
               <option value="score-asc">Legalacsonyabb pont elöl</option>
             </select>
@@ -189,7 +187,7 @@
               <tr>
                 <th>#</th>
                 <th>Feladatsor</th>
-                <th>Megoldás dátuma</th>
+                <th>Dátum</th>
                 <th>Pontszám</th>
                 <th>%</th>
                 <th>Megjegyzés</th>
