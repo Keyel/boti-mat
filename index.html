@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boti-Mat – Felvételi fejlődéskövető</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">∑</div>
+        <div>
+          <h1>Boti-Mat</h1>
+          <p class="subtitle">Matematika felvételi eredmények (2004-től, max. 50 pont)</p>
+        </div>
+      </div>
+
+      <div class="file-actions">
+        <span id="saveStatus" class="status-badge status-clean" title="Az adatok állapota a mentett JSON fájlhoz képest">
+          Még nincs adat
+        </span>
+        <button id="btnLinkFile" class="btn btn-secondary" type="button" hidden title="Kiválasztott helyi fájl folyamatos szinkronizálása">
+          Fájl összekötése
+        </button>
+        <button id="btnSaveFile" class="btn btn-primary" type="button" title="Összes eredmény mentése JSON fájlba">
+          Mentés fájlba
+        </button>
+        <button id="btnLoadFile" class="btn btn-secondary" type="button" title="Korábban elmentett JSON fájl visszatöltése">
+          Betöltés fájlból
+        </button>
+        <input id="fileInput" type="file" accept=".json,application/json" hidden>
+      </div>
+    </header>
+
+    <div id="syncBanner" class="banner" hidden>
+      <span id="syncBannerText"></span>
+      <button id="btnBannerClose" class="banner-close" type="button" aria-label="Bezárás">×</button>
+    </div>
+
+    <main>
+      <!-- KPI összefoglaló kártyák -->
+      <section class="stats-grid" aria-label="Összefoglaló statisztikák">
+        <article class="stat-card">
+          <div class="stat-label">Megoldott feladatsor</div>
+          <div class="stat-value" id="statCount">0 db</div>
+          <div class="stat-sub" id="statCountSub">Még nincs rögzített eredmény</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Átlagpontszám</div>
+          <div class="stat-value" id="statAvg">–</div>
+          <div class="stat-sub" id="statAvgSub">Max. 50 pontból</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label" id="statTrendLabel">Fejlődés (trend)</div>
+          <div class="stat-value" id="statTrend">–</div>
+          <div class="stat-sub" id="statTrendSub">Legalább 2 eredmény szükséges</div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-label">Legjobb eredmény</div>
+          <div class="stat-value" id="statBest">–</div>
+          <div class="stat-sub" id="statBestSub">–</div>
+        </article>
+      </section>
+
+      <!-- Gyors adatbeviteli űrlap -->
+      <section class="card form-card" aria-labelledby="formHeading">
+        <div class="card-header-inline">
+          <h2 id="formHeading">Új eredmény rögzítése</h2>
+          <span id="editNotice" class="edit-notice" hidden>
+            Szerkesztési mód
+            <button id="btnCancelEdit" class="link-btn" type="button">Mégse</button>
+          </span>
+        </div>
+
+        <form id="entryForm" class="entry-form" autocomplete="off">
+          <div class="field">
+            <label for="inputYear">Feladatsor éve</label>
+            <input id="inputYear" name="ev" type="number" min="2000" max="2040" value="2004" required>
+          </div>
+
+          <div class="field">
+            <label for="inputSet">Feladatsor</label>
+            <select id="inputSet" name="feladatsor">
+              <option value="1">1. feladatsor</option>
+              <option value="2">2. feladatsor</option>
+              <option value="3">3. feladatsor</option>
+            </select>
+          </div>
+
+          <div class="field field-score">
+            <label for="inputScore">Pontszám (0–50)</label>
+            <input id="inputScore" name="pont" type="number" min="0" max="50" step="0.5" placeholder="pl. 34" required>
+          </div>
+
+          <div class="field">
+            <label for="inputDate">Megoldás dátuma</label>
+            <input id="inputDate" name="datum" type="date" required>
+          </div>
+
+          <div class="field field-note">
+            <label for="inputNote">Megjegyzés (opcionális)</label>
+            <input id="inputNote" name="megjegyzes" type="text" maxlength="120" placeholder="pl. fáradt volt, számolási hiba...">
+          </div>
+
+          <div class="field field-submit">
+            <button id="btnSubmit" class="btn btn-primary btn-submit" type="submit">Hozzáadás</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Grafikon panel -->
+      <section class="card chart-card" aria-label="Tendenciák és grafikonok">
+        <div class="chart-toolbar">
+          <div class="tabs" role="tablist" aria-label="Grafikon nézet">
+            <button id="tabProgress" class="tab active" type="button" role="tab" aria-selected="true" data-view="progress">
+              Fejlődés (sorrend szerint)
+            </button>
+            <button id="tabYears" class="tab" type="button" role="tab" aria-selected="false" data-view="years">
+              Évek szerint (2004+)
+            </button>
+          </div>
+
+          <div id="progressControls" class="chart-controls">
+            <label class="toggle">
+              <input id="chkMA" type="checkbox" checked>
+              <span>Mozgóátlag</span>
+            </label>
+            <select id="selWindow" class="mini-select" aria-label="Mozgóátlag ablakméret">
+              <option value="3">3 db</option>
+              <option value="5" selected>5 db</option>
+              <option value="7">7 db</option>
+            </select>
+            <label class="toggle">
+              <input id="chkTrend" type="checkbox" checked>
+              <span>Trendvonal</span>
+            </label>
+            <label class="toggle">
+              <input id="chkTarget" type="checkbox" checked>
+              <span>Cél:</span>
+            </label>
+            <input id="inputTarget" class="mini-input" type="number" min="0" max="50" step="1" value="35" aria-label="Célpontszám">
+          </div>
+
+          <div id="yearsControls" class="chart-controls" hidden>
+            <span class="years-legend">
+              <span class="dot dot-s1"></span> 1. feladatsor
+              <span class="dot dot-s2"></span> 2. feladatsor
+              <span class="dot dot-s3"></span> 3. feladatsor
+            </span>
+          </div>
+        </div>
+
+        <div id="chartInfo" class="chart-info"></div>
+
+        <div class="chart-wrap" id="chartWrap">
+          <div id="chartEmpty" class="empty-state">
+            <p class="empty-title">Még nincs elég adat a grafikonhoz.</p>
+            <p class="empty-desc">Vidd fel az első eredményeket a fenti űrlapon, vagy tölts be mintaadatokat kipróbáláshoz.</p>
+            <button id="btnLoadSample" class="btn btn-secondary" type="button">Mintaadatok betöltése</button>
+          </div>
+          <svg id="chartSvg" class="chart-svg" role="img" aria-label="Eredmények grafikonja" hidden></svg>
+          <div id="chartTooltip" class="tooltip" hidden></div>
+        </div>
+      </section>
+
+      <!-- Táblázat -->
+      <section class="card table-card" aria-labelledby="tableHeading">
+        <div class="table-toolbar">
+          <h2 id="tableHeading">Rögzített eredmények <span id="tableCount" class="muted-count"></span></h2>
+
+          <div class="table-controls">
+            <input id="searchInput" class="search-input" type="search" placeholder="Keresés (év vagy megjegyzés)...">
+            <select id="sortSelect" class="mini-select" aria-label="Rendezés">
+              <option value="order-desc">Legújabb elöl (sorrend)</option>
+              <option value="order-asc">Legrégebbi elöl (sorrend)</option>
+              <option value="year-asc">Feladatsor éve (2004→)</option>
+              <option value="year-desc">Feladatsor éve (→2004)</option>
+              <option value="score-desc">Legmagasabb pont elöl</option>
+              <option value="score-asc">Legalacsonyabb pont elöl</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Feladatsor</th>
+                <th>Megoldás dátuma</th>
+                <th>Pontszám</th>
+                <th>%</th>
+                <th>Megjegyzés</th>
+                <th class="col-actions">Műveletek</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+          <div id="tableEmpty" class="table-empty">Még nincs rögzített eredmény.</div>
+        </div>
+
+        <footer class="card-footer">
+          <div class="footer-note">
+            Az adatok automatikusan tárolódnak ebben a böngészőben. Gép-újratelepítés esetére időnként nyomj a <strong>Mentés fájlba</strong> gombra.
+          </div>
+          <div class="footer-actions">
+            <button id="btnExportCsv" class="btn btn-ghost" type="button">CSV export (Excel)</button>
+            <button id="btnClearAll" class="btn btn-ghost btn-danger-text" type="button">Összes törlése</button>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- Egyszerű toast értesítés -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
