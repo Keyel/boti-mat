@@ -1,0 +1,8 @@
+# CSV exportokat ne tegyünk fel (a boti-mat-adatok.json szándékosan engedve van,
+# hogy a GitHub Pages automatikusan be tudja tölteni a telefonon is)
+*.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
