@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exportedAt": "2026-12-28T17:10:43.409Z",
+  "exportedAt": "2027-01-01T15:24:53.757Z",
   "maxScore": 50,
   "settings": {
     "targetScore": 35,
@@ -10,5 +10,254 @@
     "showTarget": true,
     "activeView": "progress"
   },
-  "entries": []
+  "entries": [
+    {
+      "id": "my7r0wen-32i077",
+      "ev": 2006,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 45,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r12qn-gvlnlz",
+      "ev": 2006,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 47,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r18bj-ziyyo7",
+      "ev": 2007,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 47,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r1apj-7apzfx",
+      "ev": 2007,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 45,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r1e74-wcj9bn",
+      "ev": 2008,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 38,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r1xm7-rggm5k",
+      "ev": 2009,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 42,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r1zfc-dppda2",
+      "ev": 2009,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 41,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2jtm-ltej83",
+      "ev": 2011,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 48,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r29lz-w7e1fm",
+      "ev": 2011,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 35,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2pkf-bf944p",
+      "ev": 2012,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 45,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2quf-lm7fuy",
+      "ev": 2012,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 45,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2ujz-atua7n",
+      "ev": 2013,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 46,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2wvb-dahlyh",
+      "ev": 2013,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 44,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r2zkf-xhcnln",
+      "ev": 2014,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 47,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r323i-94gi1y",
+      "ev": 2014,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 49,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r350e-suzwsg",
+      "ev": 2015,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 43,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r37bz-8j159l",
+      "ev": 2015,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 42,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3ac6-m0kzqq",
+      "ev": 2016,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 44,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3csu-qwea2l",
+      "ev": 2016,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 45,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3f1a-5548w0",
+      "ev": 2017,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 42,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3hr3-zf53ie",
+      "ev": 2017,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 44,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3ksm-bq4iv1",
+      "ev": 2018,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 50,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3n9a-cd4vxs",
+      "ev": 2018,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 49,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3qke-6y67na",
+      "ev": 2019,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 44,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3t6e-mf430c",
+      "ev": 2019,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 49,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3w2m-v9pu7x",
+      "ev": 2020,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 49,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r3y72-l0er5o",
+      "ev": 2020,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 50,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r410u-2ipkux",
+      "ev": 2021,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 49,
+      "megjegyzes": ""
+    },
+    {
+      "id": "my7r43rq-73h1k4",
+      "ev": 2021,
+      "feladatsor": 2,
+      "datum": "",
+      "pont": 48,
+      "megjegyzes": ""
+    },
+    {
+      "id": "myd58q6s-k09afj",
+      "ev": 2021,
+      "feladatsor": 3,
+      "datum": "",
+      "pont": 48,
+      "megjegyzes": ""
+    },
+    {
+      "id": "myd594l8-ayy4l6",
+      "ev": 2022,
+      "feladatsor": 1,
+      "datum": "",
+      "pont": 47,
+      "megjegyzes": ""
+    }
+  ]
 }
